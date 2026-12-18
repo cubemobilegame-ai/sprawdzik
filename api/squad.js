@@ -80,11 +80,14 @@ Dziś jest ${today} (${dow}).
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model: MODEL, max_tokens: 300, temperature: 0, system,
+        model: MODEL, max_tokens: 300, system,
         messages: [{ role: "user", content: "Kontakty: " + JSON.stringify(names) + "\nZdanie: " + text }],
       }),
     });
-    if (!r.ok) return res.status(r.status === 429 || r.status === 529 ? 429 : 502).json({ ok: false, error: "upstream" });
+    if (!r.ok) {
+      let em = ""; try { const e = await r.json(); em = (e.error && e.error.message) || ""; } catch (_) {}
+      return res.status(r.status === 429 || r.status === 529 ? 429 : 502).json({ ok: false, error: ("upstream " + r.status + " " + em).slice(0, 110) });
+    }
     const d = await r.json();
     const raw = (d.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
     const m = raw.match(/\{[\s\S]*\}/);
